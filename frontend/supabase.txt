@@ -1,0 +1,194 @@
+-- YAnkana - esquema minimo y RLS seguro
+-- Ejecutar en Supabase SQL Editor. No contiene DELETE/TRUNCATE.
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+CREATE TABLE IF NOT EXISTS public.users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  username VARCHAR(120) NOT NULL,
+  exp VARCHAR(500) NOT NULL DEFAULT 'Sin experiencia',
+  disponible BOOLEAN NOT NULL DEFAULT true,
+  phone VARCHAR(20),
+  autorizado BOOLEAN NOT NULL DEFAULT false,
+  bday DATE,
+  gender VARCHAR(20) NOT NULL DEFAULT 'No especificado',
+  ciudad VARCHAR(50)
+);
+
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS exp VARCHAR(500) NOT NULL DEFAULT 'Sin experiencia';
+
+ALTER TABLE public.users
+  ALTER COLUMN exp TYPE VARCHAR(500) USING COALESCE(exp::text, 'Sin experiencia');
+
+ALTER TABLE public.users
+  ADD COLUMN IF NOT EXISTS disponible BOOLEAN NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS phone VARCHAR(20),
+  ADD COLUMN IF NOT EXISTS autorizado BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS bday DATE,
+  ADD COLUMN IF NOT EXISTS gender VARCHAR(20) NOT NULL DEFAULT 'No especificado',
+  ADD COLUMN IF NOT EXISTS ciudad VARCHAR(50);
+
+CREATE TABLE IF NOT EXISTS public.profiles (
+  id UUID PRIMARY KEY REFERENCES public.users(id) ON DELETE CASCADE,
+  email VARCHAR(100) UNIQUE NOT NULL,
+  role VARCHAR(20) NOT NULL DEFAULT 'user',
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.jobs (
+  id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+  user_id UUID REFERENCES public.users(id) ON DELETE CASCADE,
+  company_name VARCHAR(255) NOT NULL,
+  position VARCHAR(255) NOT NULL,
+  job_type VARCHAR(50) NOT NULL,
+  phone VARCHAR(20) NOT NULL,
+  description TEXT,
+  salary INTEGER,
+  location VARCHAR(255),
+  experience_needed VARCHAR(100),
+  status VARCHAR(20) NOT NULL DEFAULT 'active',
+  vocation VARCHAR(80) NOT NULL DEFAULT 'general',
+  disponible BOOLEAN NOT NULL DEFAULT true,
+  created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+);
+
+ALTER TABLE public.jobs
+  ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES public.users(id) ON DELETE CASCADE,
+  ADD COLUMN IF NOT EXISTS vocation VARCHAR(80) NOT NULL DEFAULT 'general',
+  ADD COLUMN IF NOT EXISTS disponible BOOLEAN NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS status VARCHAR(20) NOT NULL DEFAULT 'active',
+  ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW();
+
+ALTER TABLE public.jobs
+  ALTER COLUMN salary TYPE INTEGER
+  USING NULLIF(regexp_replace(salary::text, '[^0-9]', '', 'g'), '')::INTEGER;
+
+CREATE INDEX IF NOT EXISTS jobs_status_created_at_idx
+  ON public.jobs (status, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS jobs_user_id_idx
+  ON public.jobs (user_id);
+
+-- RLS
+ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.jobs ENABLE ROW LEVEL SECURITY;
+
+-- Permisos base. El service_role de Supabase sigue pudiendo administrar desde dashboard/backend.
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+
+REVOKE ALL ON TABLE public.users FROM anon, authenticated;
+GRANT SELECT ON TABLE public.users TO authenticated;
+GRANT INSERT (id, username, phone, gender, bday, exp, disponible)
+  ON public.users TO authenticated;
+GRANT UPDATE (username, phone, gender, bday, exp, disponible)
+  ON public.users TO authenticated;
+
+REVOKE ALL ON TABLE public.profiles FROM anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.profiles TO authenticated;
+
+REVOKE ALL ON TABLE public.jobs FROM anon, authenticated;
+GRANT SELECT ON TABLE public.jobs TO anon, authenticated;
+GRANT INSERT (
+  user_id,
+  company_name,
+  position,
+  job_type,
+  phone,
+  description,
+  salary,
+  location,
+  experience_needed,
+  status,
+  vocation,
+  disponible
+) ON public.jobs TO authenticated;
+GRANT UPDATE (status, updated_at) ON public.jobs TO authenticated;
+
+-- USERS: el usuario puede crear y editar solo su propio perfil.
+DROP POLICY IF EXISTS users_select_own ON public.users;
+CREATE POLICY users_select_own
+  ON public.users
+  FOR SELECT
+  TO authenticated
+  USING (id = auth.uid());
+
+DROP POLICY IF EXISTS users_insert_own ON public.users;
+CREATE POLICY users_insert_own
+  ON public.users
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (id = auth.uid() AND COALESCE(autorizado, false) = false);
+
+DROP POLICY IF EXISTS users_update_own ON public.users;
+CREATE POLICY users_update_own
+  ON public.users
+  FOR UPDATE
+  TO authenticated
+  USING (id = auth.uid())
+  WITH CHECK (id = auth.uid());
+
+-- PROFILES: solo el usuario dueno.
+DROP POLICY IF EXISTS profiles_select_own ON public.profiles;
+CREATE POLICY profiles_select_own
+  ON public.profiles
+  FOR SELECT
+  TO authenticated
+  USING (id = auth.uid());
+
+DROP POLICY IF EXISTS profiles_insert_own ON public.profiles;
+CREATE POLICY profiles_insert_own
+  ON public.profiles
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (id = auth.uid());
+
+DROP POLICY IF EXISTS profiles_update_own ON public.profiles;
+CREATE POLICY profiles_update_own
+  ON public.profiles
+  FOR UPDATE
+  TO authenticated
+  USING (id = auth.uid())
+  WITH CHECK (id = auth.uid());
+
+-- JOBS: cualquiera puede ver quipus activos; el dueno ve sus propios quipus.
+DROP POLICY IF EXISTS jobs_select_active_or_own ON public.jobs;
+CREATE POLICY jobs_select_active_or_own
+  ON public.jobs
+  FOR SELECT
+  TO anon, authenticated
+  USING (status = 'active' OR user_id = auth.uid());
+
+-- JOBS: solo usuarios autorizados pueden publicar, y solo a su nombre.
+DROP POLICY IF EXISTS jobs_insert_authorized_own ON public.jobs;
+CREATE POLICY jobs_insert_authorized_own
+  ON public.jobs
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    user_id = auth.uid()
+    AND EXISTS (
+      SELECT 1
+      FROM public.users u
+      WHERE u.id = auth.uid()
+        AND u.autorizado IS TRUE
+    )
+  );
+
+-- JOBS: el dueno puede activar/desactivar sus propios quipus.
+DROP POLICY IF EXISTS jobs_update_own ON public.jobs;
+CREATE POLICY jobs_update_own
+  ON public.jobs
+  FOR UPDATE
+  TO authenticated
+  USING (user_id = auth.uid())
+  WITH CHECK (user_id = auth.uid());
+
+-- Consulta util para revisar politicas activas.
+SELECT schemaname, tablename, policyname, cmd
+FROM pg_policies
+WHERE schemaname = 'public'
+  AND tablename IN ('users', 'profiles', 'jobs')
+ORDER BY tablename, policyname;

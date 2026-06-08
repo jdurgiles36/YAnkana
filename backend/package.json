@@ -1,0 +1,12 @@
+{
+  "name": "yankana-backend",
+  "version": "1.0.0",
+  "main": "api/users.js",
+  "type": "module",
+  "scripts": {
+    "start": "vercel dev"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.39.0"
+  }
+}

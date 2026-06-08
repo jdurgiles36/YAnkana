@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="YAnkana conecta personas con oportunidades laborales cercanas mediante quipus claros y fáciles de postular.">
+    <meta property="og:title" content="YAnkana - Quipus laborales">
+    <meta property="og:description" content="Encuentra oportunidades laborales y postula por WhatsApp desde una experiencia simple.">
+    <meta property="og:image" content="img/brand-hero.png">
+    <link rel="icon" type="image/png" href="img/logo-small.png">
+    <title>YAnkana - Quipus laborales</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div id="overlay" class="overlay" onclick="cerrarModal()"></div>
+
+    <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <button class="icon-button modal-close" type="button" onclick="cerrarModal()" aria-label="Cerrar">x</button>
+        <h2 id="modalTitle">Sigue postulando con tu cuenta</h2>
+        <p class="muted">Crea tu cuenta en 10 segundos para guardar tu progreso y contactar más quipus.</p>
+        <button class="button" id="registerbtn" type="button" onclick="window.location.href='register.html'">Registrarse</button>
+        <p class="auth-switch">¿Ya tienes cuenta? <a href="login.html">Inicia sesión aquí</a></p>
+    </div>
+
+    <div class="wrap">
+        <header class="site-header">
+            <a class="brand" href="home.html" aria-label="Ir al inicio de YAnkana">
+                <img class="brand-logo" src="img/logo-small.png" alt="Logotipo de YAnkana">
+                <span>
+                    <span class="brand-name">YAnkana</span>
+                    <span class="brand-context">Quipus laborales</span>
+                </span>
+            </a>
+            <nav class="nav-actions" id="buttons" aria-label="Navegación principal">
+                <button class="button" onclick="window.location.href='login.html'" id="login_btn" type="button" hidden>Iniciar sesión</button>
+                <button class="button button-secondary" onclick="window.location.href='register.html'" id="register_btn" type="button" hidden>Registrarse</button>
+                <button class="icon-button profile-btn" onclick="window.location.href='profile.html'" id="perfilBtn" type="button" aria-label="Mi perfil" hidden>
+                    <img class="brand-logo" src="img/logo-small.png" alt="">
+                </button>
+                <button class="button" onclick="window.location.href='quipu.html'" id="allowBtn" type="button" hidden>Crear Quipu</button>
+            </nav>
+        </header>
+
+        <main>
+            <section class="hero-panel" aria-labelledby="heroTitle">
+                <div class="hero-copy">
+                    <p class="eyebrow">Conexión de talento cuencano</p>
+                    <h1 id="heroTitle">Encuentra oportunidades cerca de ti</h1>
+                    <p>Explora quipus activos, filtra por zona o puesto y postula directo con empleadores verificados.</p>
+                </div>
+                <div class="hero-visual" aria-hidden="true">
+                    <img src="img/brand-hero.png" alt="">
+                </div>
+            </section>
+
+            <section class="filters-panel" aria-labelledby="jobsTitle">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Explorar</p>
+                        <h2 id="jobsTitle">Quipus disponibles</h2>
+                    </div>
+                </div>
+
+                <div class="filter-section" id="filter-section">
+                    <div class="search-field">
+                        <label class="sr-only" for="searchJob">Buscar quipus</label>
+                        <input type="search" id="searchJob" placeholder="Buscar por puesto, empresa o descripción">
+                    </div>
+                    <select id="filterZone" hidden>
+                        <option value="">Todas las zonas</option>
+                    </select>
+                    <select id="filterType" hidden>
+                        <option value="">Todos los tipos</option>
+                    </select>
+                    <select id="filterVocation" hidden>
+                        <option value="">Todos los puestos</option>
+                    </select>
+                    <button class="button button-secondary" onclick="openFilters()" id="filterBtn" type="button">Filtros</button>
+                    <button class="button button-ghost" onclick="closeFilters()" id="closeBtn" type="button" hidden>Cerrar filtros</button>
+                    <button class="button button-ghost" onclick="resetFilters()" id="resetBtn" type="button" hidden>Limpiar filtros</button>
+                </div>
+            </section>
+
+            <section class="jobs-container" aria-live="polite">
+                <div id="jobsList"></div>
+            </section>
+        </main>
+
+        <footer>
+            YAnkana conecta quipus laborales con personas listas para trabajar.
+        </footer>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="jobs.js" defer></script>
+</body>
+</html>

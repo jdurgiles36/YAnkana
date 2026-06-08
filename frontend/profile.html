@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Gestiona tu perfil en YAnkana, disponibilidad y quipus publicados.">
+    <link rel="icon" type="image/png" href="img/logo-small.png">
+    <title>YAnkana - Mi Perfil</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="wrap">
+        <header class="site-header">
+            <a class="brand" href="home.html" aria-label="Ir al inicio de YAnkana">
+                <img class="brand-logo" src="img/logo-small.png" alt="Logotipo de YAnkana">
+                <span>
+                    <span class="brand-name">YAnkana</span>
+                    <span class="brand-context">Mi Perfil</span>
+                </span>
+            </a>
+            <nav class="site-nav" aria-label="Navegación principal">
+                <a class="button button-ghost" href="home.html">Inicio</a>
+            </nav>
+        </header>
+
+        <main class="profile-layout">
+            <section class="profile-card" aria-labelledby="profileTitle">
+                <div id="error" class="error-message" style="display: none;"></div>
+                <div id="success" class="success-message" style="display: none;"></div>
+
+                <div class="profile-main">
+                    <p class="eyebrow">Mi perfil</p>
+                    <div class="profile-name">
+                        <h1 id="profileTitle"><span id="username">Usuario</span></h1>
+                        <button id="editNameBtn" class="icon-button" type="button" onclick="editName()" aria-label="Editar nombre">
+                            <img src="img/pencil-icon.png" alt="">
+                        </button>
+                    </div>
+                    <p class="muted"><span id="email">user@example.com</span></p>
+
+                    <div id="nameInput" class="inline-editor">
+                        <label class="sr-only" for="user">Nombre completo</label>
+                        <input type="text" id="user" value="" maxlength="120">
+                        <button class="button" type="button" onclick="saveName()">Guardar</button>
+                    </div>
+                </div>
+
+                <label class="availability-row" for="disponible">
+                    <input type="checkbox" id="disponible" value="true" onclick="updateDisponibilidad()">
+                    <span>
+                        <span class="field-label">Disponibilidad</span>
+                        <span class="field-value">Disponible para trabajar</span>
+                    </span>
+                </label>
+
+                <div class="profile-actions">
+                    <button id="showquipus" class="button" type="button" onclick="showquipus()">Mis quipus</button>
+                    <button class="button button-danger" type="button" onclick="logout()">Cerrar sesión</button>
+                </div>
+            </section>
+
+            <section class="profile-card" aria-labelledby="profileInfoTitle">
+                <div>
+                    <p class="eyebrow">Información</p>
+                    <h2 id="profileInfoTitle">Datos de contacto y experiencia</h2>
+                </div>
+
+                <div class="profile-fields">
+                    <div class="profile-row">
+                        <div>
+                            <span id="phoneLabel" class="field-label">Teléfono</span>
+                            <span id="phone" class="field-value">123-456-7890</span>
+                        </div>
+                        <button id="editPhoneBtn" class="icon-button" type="button" onclick="editPhone()" aria-label="Editar teléfono">
+                            <img src="img/pencil-icon.png" alt="">
+                        </button>
+                        <div id="phoneInput" class="inline-editor">
+                            <label class="sr-only" for="tphone">Teléfono</label>
+                            <input type="tel" id="tphone" value="">
+                            <button class="button" type="button" onclick="savePhone()">Guardar</button>
+                        </div>
+                    </div>
+
+                    <div class="profile-row">
+                        <div>
+                            <span id="genderLabel" class="field-label">Género</span>
+                            <span id="gender" class="field-value">No especificado</span>
+                        </div>
+                        <button id="editGenderBtn" class="icon-button" type="button" onclick="editGender()" aria-label="Editar género">
+                            <img src="img/pencil-icon.png" alt="">
+                        </button>
+                        <div id="genderInput" class="inline-editor">
+                            <label class="sr-only" for="tgender">Género</label>
+                            <select id="tgender">
+                                <option value="">Selecciona tu género</option>
+                                <option value="Masculino">Masculino</option>
+                                <option value="Femenino">Femenino</option>
+                                <option value="No especificado">No especificado</option>
+                            </select>
+                            <button class="button" type="button" onclick="saveGender()">Guardar</button>
+                        </div>
+                    </div>
+
+                    <div class="profile-row">
+                        <div>
+                            <span id="bDayLabel" class="field-label">Fecha de nacimiento</span>
+                            <span id="bDay" class="field-value">2007-12-01</span>
+                        </div>
+                        <button id="editBDayBtn" class="icon-button" type="button" onclick="editBDay()" aria-label="Editar fecha de nacimiento">
+                            <img src="img/pencil-icon.png" alt="">
+                        </button>
+                        <div id="bDayInput" class="inline-editor">
+                            <label class="sr-only" for="tbDay">Fecha de nacimiento</label>
+                            <input type="date" id="tbDay">
+                            <button class="button" type="button" onclick="saveBDay()">Guardar</button>
+                        </div>
+                    </div>
+
+                    <div class="profile-row">
+                        <div>
+                            <span id="experienceLabel" class="field-label">Experiencia</span>
+                            <span id="experience" class="field-value">Sin especificaciones</span>
+                        </div>
+                        <button id="editExperienceBtn" class="icon-button" type="button" onclick="editExperience()" aria-label="Editar experiencia">
+                            <img src="img/pencil-icon.png" alt="">
+                        </button>
+                        <div id="experienceInput" class="inline-editor">
+                            <label class="sr-only" for="texperience">Experiencia</label>
+                            <textarea id="texperience" rows="4" maxlength="500"></textarea>
+                            <button class="button" type="button" onclick="saveExperience()">Guardar</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="jobs-container profile-jobs" id="jobsContainer" style="display: none;" aria-labelledby="profileJobsTitle">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Publicaciones</p>
+                        <h2 id="profileJobsTitle">Mis quipus</h2>
+                    </div>
+                </div>
+                <div id="jobsListPv"></div>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth.js"></script>
+
+    <script>
+        function normalizeSpaces(value) {
+            return value.trim().replace(/\s+/g, ' ');
+        }
+
+        function hasTwoNamesAndTwoSurnames(value) {
+            const parts = normalizeSpaces(value)
+                .split(' ')
+                .filter(part => /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ'-]{2,}$/.test(part));
+
+            return parts.length >= 4;
+        }
+
+        function calculateAge(dateString) {
+            const birthDate = new Date(dateString);
+            const today = new Date();
+            let age = today.getFullYear() - birthDate.getFullYear();
+            const monthDiff = today.getMonth() - birthDate.getMonth();
+
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+                age -= 1;
+            }
+
+            return age;
+        }
+
+        function showError(message) {
+            const error = document.getElementById('error');
+            error.textContent = message;
+            error.style.display = 'block';
+        }
+
+        function clearMessages() {
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('success').style.display = 'none';
+        }
+
+        function editName() {
+            document.getElementById('nameInput').style.display = 'grid';
+            document.getElementById('user').value = document.getElementById('username').textContent;
+            document.getElementById('username').style.display = 'none';
+            document.getElementById('editNameBtn').style.display = 'none';
+        }
+
+        async function saveName() {
+            clearMessages();
+            const newName = normalizeSpaces(document.getElementById('user').value);
+
+            if (!hasTwoNamesAndTwoSurnames(newName)) {
+                showError('Debes ingresar 2 nombres y 2 apellidos.');
+                return;
+            }
+
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
+            if (userError || !user) {
+                showError('No se pudo obtener el usuario.');
+                return;
+            }
+
+            const { error } = await supabase
+                .from('users')
+                .update({ username: newName })
+                .eq('id', user.id);
+
+            if (error) {
+                showError('Error al actualizar el nombre.');
+                return;
+            }
+
+            document.getElementById('username').textContent = newName;
+            document.getElementById('nameInput').style.display = 'none';
+            document.getElementById('username').style.display = '';
+            document.getElementById('editNameBtn').style.display = '';
+        }
+
+        async function updateDisponibilidad() {
+            const disponible = document.getElementById('disponible').checked;
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
+
+            if (userError || !user) {
+                showError('No se pudo obtener el usuario.');
+                return;
+            }
+
+            const { error } = await supabase
+                .from('users')
+                .update({ disponible })
+                .eq('id', user.id);
+
+            if (error) showError('Error al actualizar la disponibilidad.');
+        }
+
+        function editPhone() {
+            document.getElementById('phoneInput').style.display = 'grid';
+            document.getElementById('phoneLabel').style.display = 'none';
+            document.getElementById('tphone').value = document.getElementById('phone').textContent;
+            document.getElementById('phone').style.display = 'none';
+            document.getElementById('editPhoneBtn').style.display = 'none';
+        }
+
+        async function savePhone() {
+            clearMessages();
+            const newPhone = normalizeSpaces(document.getElementById('tphone').value);
+
+            if (!newPhone) {
+                showError('El teléfono no puede estar vacío.');
+                return;
+            }
+
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
+            if (userError || !user) {
+                showError('No se pudo obtener el usuario.');
+                return;
+            }
+
+            const { error } = await supabase
+                .from('users')
+                .update({ phone: newPhone })
+                .eq('id', user.id);
+
+            if (error) {
+                showError('Error al actualizar el teléfono.');
+                return;
+            }
+
+            document.getElementById('phoneLabel').style.display = '';
+            document.getElementById('phone').textContent = newPhone;
+            document.getElementById('phoneInput').style.display = 'none';
+            document.getElementById('phone').style.display = '';
+            document.getElementById('editPhoneBtn').style.display = '';
+        }
+
+        function editGender() {
+            document.getElementById('genderInput').style.display = 'grid';
+            document.getElementById('genderLabel').style.display = 'none';
+            document.getElementById('tgender').value = document.getElementById('gender').textContent;
+            document.getElementById('gender').style.display = 'none';
+            document.getElementById('editGenderBtn').style.display = 'none';
+        }
+
+        async function saveGender() {
+            clearMessages();
+            const newGender = document.getElementById('tgender').value;
+
+            if (!newGender) {
+                showError('Selecciona un género.');
+                return;
+            }
+
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
+            if (userError || !user) {
+                showError('No se pudo obtener el usuario.');
+                return;
+            }
+
+            const { error } = await supabase
+                .from('users')
+                .update({ gender: newGender })
+                .eq('id', user.id);
+
+            if (error) {
+                showError('Error al actualizar el género.');
+                return;
+            }
+
+            document.getElementById('genderLabel').style.display = '';
+            document.getElementById('gender').textContent = newGender;
+            document.getElementById('genderInput').style.display = 'none';
+            document.getElementById('gender').style.display = '';
+            document.getElementById('editGenderBtn').style.display = '';
+        }
+
+        function editBDay() {
+            document.getElementById('bDayLabel').style.display = 'none';
+            document.getElementById('bDayInput').style.display = 'grid';
+            document.getElementById('tbDay').value = document.getElementById('bDay').textContent;
+            document.getElementById('bDay').style.display = 'none';
+            document.getElementById('editBDayBtn').style.display = 'none';
+        }
+
+        async function saveBDay() {
+            clearMessages();
+            const newBDay = document.getElementById('tbDay').value;
+
+            if (!newBDay) {
+                showError('La fecha de nacimiento no puede estar vacía.');
+                return;
+            }
+
+            if (calculateAge(newBDay) < 18) {
+                showError('Debes tener al menos 18 años para usar esta aplicación.');
+                return;
+            }
+
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
+            if (userError || !user) {
+                showError('No se pudo obtener el usuario.');
+                return;
+            }
+
+            const { error } = await supabase
+                .from('users')
+                .update({ bday: newBDay })
+                .eq('id', user.id);
+
+            if (error) {
+                showError('Error al actualizar la fecha de nacimiento.');
+                return;
+            }
+
+            document.getElementById('bDayLabel').style.display = '';
+            document.getElementById('bDay').textContent = newBDay;
+            document.getElementById('bDayInput').style.display = 'none';
+            document.getElementById('bDay').style.display = '';
+            document.getElementById('editBDayBtn').style.display = '';
+        }
+
+        function editExperience() {
+            document.getElementById('experienceInput').style.display = 'grid';
+            document.getElementById('experienceLabel').style.display = 'none';
+            document.getElementById('texperience').value = document.getElementById('experience').textContent;
+            document.getElementById('experience').style.display = 'none';
+            document.getElementById('editExperienceBtn').style.display = 'none';
+        }
+
+        async function saveExperience() {
+            clearMessages();
+            const newExperience = normalizeSpaces(document.getElementById('texperience').value) || 'Sin experiencia';
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
+
+            if (userError || !user) {
+                showError('No se pudo obtener el usuario.');
+                return;
+            }
+
+            const { error } = await supabase
+                .from('users')
+                .update({ exp: newExperience })
+                .eq('id', user.id);
+
+            if (error) {
+                showError('Error al actualizar la experiencia.');
+                return;
+            }
+
+            document.getElementById('experienceLabel').style.display = '';
+            document.getElementById('experience').textContent = newExperience;
+            document.getElementById('experienceInput').style.display = 'none';
+            document.getElementById('experience').style.display = '';
+            document.getElementById('editExperienceBtn').style.display = '';
+        }
+
+        function showquipus() {
+            const jobsContainer = document.getElementById('jobsContainer');
+            jobsContainer.style.display = 'grid';
+            loadUserQuipus();
+        }
+
+        async function loadUserProfile() {
+    // 1. Detectar si hay un ID de postulante en la URL (el link de WhatsApp)
+    const urlParams = new URLSearchParams(window.location.search);
+    const targetUserId = urlParams.get('id');
+
+    const { data: { user }, error } = await supabase.auth.getUser();
+    
+    // Si no viene ID en la URL y tampoco está logueado, al login
+    if (!targetUserId && (error || !user)) {
+        window.location.href = 'login.html';
+        return;
+    }
+
+    // 2. Definimos de quién vamos a buscar los datos
+    // Si hay un ID en la URL, cargamos ese perfil. Si no, el del usuario logueado.
+    const idAConsultar = targetUserId || user.id;
+
+    const { data: userData, error: profileError } = await supabase
+        .from('users')
+        .select('username, disponible, phone, gender, bday, exp, autorizado')
+        .eq('id', idAConsultar)
+        .single();
+
+    if (profileError || !userData) {
+        showError('No se pudo cargar el perfil.');
+        return;
+    }
+
+    // Ocultar los botones de edición si el dueño del negocio está viendo un perfil ajeno
+    if (targetUserId && user?.id !== targetUserId) {
+        document.getElementById('editNameBtn').style.display = 'none';
+        document.getElementById('editPhoneBtn').style.display = 'none';
+        document.getElementById('editGenderBtn').style.display = 'none';
+        document.getElementById('editBDayBtn').style.display = 'none';
+        document.getElementById('editExperienceBtn').style.display = 'none';
+        document.querySelector('.profile-actions').style.display = 'none';
+    }
+
+    // Pintar los datos en la interfaz como ya lo hacías
+    document.getElementById('disponible').checked = !!userData.disponible;
+    document.getElementById('username').textContent = userData.username || 'Usuario';
+    document.getElementById('email').textContent = targetUserId ? 'Contacto vía WhatsApp' : (user.email || '');
+    document.getElementById('phone').textContent = userData.phone || 'No especificado';
+    document.getElementById('gender').textContent = userData.gender || 'No especificado';
+    document.getElementById('bDay').textContent = userData.bday || 'No especificado';
+    document.getElementById('experience').textContent = userData.exp || 'Sin especificaciones';
+
+    if (!userData.autorizado) {
+        const sqBtn = document.getElementById('showquipus');
+        if (sqBtn) sqBtn.style.display = 'none';
+    }
+}
+
+        function appendQuipuLine(parent, label, value) {
+            const line = document.createElement('div');
+            line.className = 'job-detail';
+            line.textContent = `${label} ${value || 'No especificado'}`;
+            parent.appendChild(line);
+        }
+
+        async function loadUserQuipus() {
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
+            if (userError || !user) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const { data: quipus, error } = await supabase
+                .from('jobs')
+                .select('id, position, description, salary, location, experience_needed, vocation, status')
+                .eq('user_id', user.id)
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                showError('Error al cargar quipus.');
+                return;
+            }
+
+            const jobsListPv = document.getElementById('jobsListPv');
+            jobsListPv.replaceChildren();
+
+            if (!quipus || quipus.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'no-jobs';
+                empty.textContent = 'No tienes quipus creados.';
+                jobsListPv.appendChild(empty);
+                return;
+            }
+
+            quipus.forEach(quipu => {
+                const jobCard = document.createElement('article');
+                jobCard.className = 'job-card';
+
+                const title = document.createElement('h3');
+                title.className = 'job-title';
+                title.textContent = quipu.position || 'Quipu';
+                jobCard.appendChild(title);
+
+                const description = document.createElement('p');
+                description.className = 'job-description';
+                description.textContent = quipu.description || 'Sin descripción';
+                jobCard.appendChild(description);
+
+                const details = document.createElement('div');
+                details.className = 'job-details';
+                appendQuipuLine(details, 'Salario:', quipu.salary ?? 'No especificado');
+                appendQuipuLine(details, 'Zona:', quipu.location);
+                appendQuipuLine(details, 'Experiencia:', quipu.experience_needed);
+                appendQuipuLine(details, 'Puesto:', quipu.vocation);
+                jobCard.appendChild(details);
+
+                const footer = document.createElement('div');
+                footer.className = 'job-footer';
+
+                // --- BUSCA ESTA PARTE EN TU FOR-EACH ACTUAL Y DÉJALA ASÍ ---
+const status = document.createElement('span');
+status.className = 'job-status';
+status.textContent = quipu.status === 'active' ? 'Activo' : 'Inactivo';
+footer.appendChild(status);
+
+const button = document.createElement('button');
+button.type = 'button';
+button.className = quipu.status === 'active' ? 'button button-secondary' : 'button';
+button.textContent = quipu.status === 'active' ? 'Pausar' : 'Activar';
+
+// 1. Guardamos el estado actual en un atributo de datos en el botón
+button.setAttribute('data-status', quipu.status);
+
+// 2. Le pasamos el ID, el propio botón y su etiqueta de estado a la función
+button.addEventListener('click', () => cambiarEstado(quipu.id, button, status));
+
+footer.appendChild(button);
+                jobCard.appendChild(footer);
+                jobsListPv.appendChild(jobCard);
+            });
+        }
+
+        async function cambiarEstado(quipuID, botonEl, statusBadgeEl) {
+    clearMessages();
+    
+    // Bloqueamos el botón momentáneamente para evitar que den doble clic mientras procesa
+    botonEl.disabled = true;
+
+    // 1. Leemos el estado directamente desde el HTML, evitando el SELECT a la base de datos
+    const estadoActual = botonEl.getAttribute('data-status');
+    const nuevoEstado = estadoActual === 'active' ? 'inactive' : 'active';
+
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) {
+        window.location.href = 'login.html';
+        return;
+    }
+
+    // 2. Ejecutamos el UPDATE directo
+    const { error: updateError } = await supabase
+        .from('jobs')
+        .update({ status: nuevoEstado })
+        .eq('id', quipuID)
+        .eq('user_id', user.id);
+
+    if (updateError) {
+        showError('Error al cambiar el estado del quipu.');
+        botonEl.disabled = false;
+        return;
+    }
+
+    // 3. ¡Mágia e Inmediatez! En lugar de recargar toda la base de datos,
+    // actualizamos únicamente este quipu en el DOM de forma instantánea.
+    botonEl.setAttribute('data-status', nuevoEstado);
+
+    if (nuevoEstado === 'active') {
+        statusBadgeEl.textContent = 'Activo';
+        botonEl.textContent = 'Pausar';
+        botonEl.className = 'button button-secondary';
+    } else {
+        statusBadgeEl.textContent = 'Inactivo';
+        botonEl.textContent = 'Activar';
+        botonEl.className = 'button';
+    }
+
+    // Volvemos a habilitar el botón
+    botonEl.disabled = false;
+}
+
+        function logout() {
+            window.auth.logout().then(() => {
+                localStorage.removeItem('accountCreated');
+                localStorage.removeItem('blocked');
+                localStorage.removeItem('clicks');
+                window.location.href = 'login.html';
+            });
+        }
+
+        loadUserProfile();
+    </script>
+</body>
+</html>

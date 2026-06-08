@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Crea tu cuenta en YAnkana para postular a quipus laborales y administrar tu perfil.">
+    <link rel="icon" type="image/png" href="img/logo-small.png">
+    <title>YAnkana - Registro</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="wrap auth-layout">
+        <header class="site-header">
+            <a class="brand" href="home.html" aria-label="Ir al inicio de YAnkana">
+                <img class="brand-logo" src="img/logo-small.png" alt="Logotipo de YAnkana">
+                <span>
+                    <span class="brand-name">YAnkana</span>
+                    <span class="brand-context">Registro</span>
+                </span>
+            </a>
+            <nav class="site-nav" aria-label="Navegación principal">
+                <a class="button button-secondary" href="login.html">Iniciar sesión</a>
+            </nav>
+        </header>
+
+        <main>
+            <section class="auth-container" aria-labelledby="registerTitle">
+                <div class="auth-header">
+                    <p class="eyebrow">Nueva cuenta</p>
+                    <h1 id="registerTitle">Registro</h1>
+                    <p class="auth-copy">Completa tus datos para postular y crear quipus laborales.</p>
+                </div>
+
+                <div id="errorAlert" class="error-message" style="display: none;"></div>
+                <div id="successAlert" class="success-message" style="display: none;"></div>
+
+                <form id="registerForm" class="form-grid">
+                    <div class="form-field full">
+                        <label for="username">Nombres y apellidos *</label>
+                        <input
+                            type="text"
+                            id="username"
+                            required
+                            minlength="12"
+                            maxlength="120"
+                            autocomplete="name"
+                            placeholder="Ej: Juan Carlos Pérez Gómez"
+                        >
+                        <div class="small">Ingresa 2 nombres y 2 apellidos.</div>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="email_r">Correo electrónico *</label>
+                        <input type="email" id="email_r" autocomplete="email" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="phone">Teléfono *</label>
+                        <input type="tel" id="phone" autocomplete="tel" required>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="gender">Género *</label>
+                        <select id="gender" required>
+                            <option value="">Seleccione su género</option>
+                            <option value="Masculino">Masculino</option>
+                            <option value="Femenino">Femenino</option>
+                            <option value="Otro">Otro</option>
+                        </select>
+                    </div>
+
+                    <div class="form-field">
+                        <label for="fecha_nacimiento">Fecha de nacimiento *</label>
+                        <input type="date" id="fecha_nacimiento" required>
+                    </div>
+
+                    <div class="form-field full">
+                        <label for="experiencia">Experiencia laboral</label>
+                        <textarea id="experiencia" maxlength="500"></textarea>
+                    </div>
+
+                    <div class="form-field full">
+                        <label for="password_r">Contraseña * (mínimo 6 caracteres)</label>
+                        <input type="password" id="password_r" required minlength="6" autocomplete="new-password">
+                    </div>
+
+                    <div class="form-actions full">
+                        <button class="button" type="submit">Registrarse</button>
+                    </div>
+                </form>
+
+                <p class="auth-switch">¿Ya tienes cuenta? <a href="login.html">Inicia sesión aquí</a></p>
+            </section>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="auth.js"></script>
+
+    <script>
+        function normalizeSpaces(value) {
+            return value.trim().replace(/\s+/g, ' ');
+        }
+
+        function hasTwoNamesAndTwoSurnames(value) {
+            const parts = normalizeSpaces(value)
+                .split(' ')
+                .filter(part => /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ'-]{2,}$/.test(part));
+
+            return parts.length >= 4;
+        }
+
+        function calculateAge(dateString) {
+            const birthDate = new Date(dateString);
+            const today = new Date();
+            let age = today.getFullYear() - birthDate.getFullYear();
+            const monthDiff = today.getMonth() - birthDate.getMonth();
+
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+                age -= 1;
+            }
+
+            return age;
+        }
+
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const btn = e.target.querySelector('button');
+            const originalText = btn.textContent;
+            btn.textContent = 'Registrando...';
+            btn.disabled = true;
+
+            const errorAlert = document.getElementById('errorAlert');
+            const successAlert = document.getElementById('successAlert');
+            errorAlert.style.display = 'none';
+            successAlert.style.display = 'none';
+
+            try {
+                const userData = {
+                    username: normalizeSpaces(document.getElementById('username').value),
+                    phone: normalizeSpaces(document.getElementById('phone').value),
+                    gender: document.getElementById('gender').value,
+                    exp: normalizeSpaces(document.getElementById('experiencia').value) || 'Sin experiencia',
+                    bday: document.getElementById('fecha_nacimiento').value
+                };
+
+                const email = normalizeSpaces(document.getElementById('email_r').value).toLowerCase();
+                const password = document.getElementById('password_r').value;
+
+                if (!hasTwoNamesAndTwoSurnames(userData.username)) {
+                    throw new Error('Debes ingresar 2 nombres y 2 apellidos.');
+                }
+
+                if (password.length < 6) {
+                    throw new Error('La contraseña debe tener al menos 6 caracteres.');
+                }
+
+                if (userData.bday && calculateAge(userData.bday) < 18) {
+                    throw new Error('Debes tener al menos 18 años para registrarte.');
+                }
+
+                if (!window.auth) {
+                    throw new Error('Error del sistema: auth no disponible.');
+                }
+
+                const result = await window.auth.register(email, password, userData);
+
+                if (!result.success) {
+                    throw new Error(result.error);
+                }
+
+                successAlert.textContent = 'Registro exitoso. Redirigiendo al login...';
+                successAlert.style.display = 'block';
+
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 2000);
+            } catch (error) {
+                errorAlert.textContent = error.message;
+                errorAlert.style.display = 'block';
+                btn.textContent = originalText;
+                btn.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
