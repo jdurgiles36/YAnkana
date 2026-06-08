@@ -407,21 +407,22 @@
         }
 
         async function loadUserProfile() {
-    // 1. Detectar si hay un ID de postulante en la URL (el link de WhatsApp)
+    // 1. Detectar si hay un ID en la URL (parámetro de WhatsApp)
     const urlParams = new URLSearchParams(window.location.search);
     const targetUserId = urlParams.get('id');
 
     const { data: { user }, error } = await supabase.auth.getUser();
     
-    // Si no viene ID en la URL y tampoco está logueado, al login
+    // Si no hay ID en la URL y el usuario no está logueado, directo al login
     if (!targetUserId && (error || !user)) {
         window.location.href = 'login.html';
         return;
     }
 
-    // 2. Definimos de quién vamos a buscar los datos
-    // Si hay un ID en la URL, cargamos ese perfil. Si no, el del usuario logueado.
-    const idAConsultar = targetUserId || user.id;
+    // 2. LA CLAVE DE TU LÓGICA: Definimos si el perfil que se está viendo es el mío
+    // Es mi perfil si: NO viene un ID en la URL O si el ID de la URL es exactamente igual al mío
+    const esMiPerfil = !targetUserId || (user && user.id === targetUserId);
+    const idAConsultar = esMiPerfil ? user.id : targetUserId;
 
     const { data: userData, error: profileError } = await supabase
         .from('users')
@@ -434,26 +435,39 @@
         return;
     }
 
-    // Ocultar los botones de edición si el dueño del negocio está viendo un perfil ajeno
-    if (targetUserId && user?.id !== targetUserId) {
-        document.getElementById('editNameBtn').style.display = 'none';
-        document.getElementById('editPhoneBtn').style.display = 'none';
-        document.getElementById('editGenderBtn').style.display = 'none';
-        document.getElementById('editBDayBtn').style.display = 'none';
-        document.getElementById('editExperienceBtn').style.display = 'none';
-        document.querySelector('.profile-actions').style.display = 'none';
+    // 3. APLICAR VISIBILIDAD DE FORMA EXPLÍCITA (Tu idea crack)
+    const displayEdicion = esMiPerfil ? '' : 'none'; // '' restablece el display por defecto del CSS
+    
+    document.getElementById('editNameBtn').style.display = displayEdicion;
+    document.getElementById('editPhoneBtn').style.display = displayEdicion;
+    document.getElementById('editGenderBtn').style.display = displayEdicion;
+    document.getElementById('editBDayBtn').style.display = displayEdicion;
+    document.getElementById('editExperienceBtn').style.display = displayEdicion;
+    
+    // Controlar el bloque de acciones inferior (Mis quipus / Cerrar sesión)
+    const actionsContainer = document.querySelector('.profile-actions');
+    if (actionsContainer) {
+        actionsContainer.style.display = displayEdicion;
     }
 
-    // Pintar los datos en la interfaz como ya lo hacías
+    // Bloquear el checkbox de disponibilidad si NO es mi perfil para que el negocio no lo mueva
+    document.getElementById('disponible').disabled = !esMiPerfil;
+
+
+    // 4. Pintar los datos en las etiquetas correspondientes
     document.getElementById('disponible').checked = !!userData.disponible;
     document.getElementById('username').textContent = userData.username || 'Usuario';
-    document.getElementById('email').textContent = targetUserId ? 'Contacto vía WhatsApp' : (user.email || '');
+    
+    // Si es mi perfil muestro mi correo real, si es el negocio muestro un texto de confianza
+    document.getElementById('email').textContent = esMiPerfil ? (user.email || '') : 'Contacto validado por YAnkana';
+    
     document.getElementById('phone').textContent = userData.phone || 'No especificado';
     document.getElementById('gender').textContent = userData.gender || 'No especificado';
     document.getElementById('bDay').textContent = userData.bday || 'No especificado';
     document.getElementById('experience').textContent = userData.exp || 'Sin especificaciones';
 
-    if (!userData.autorizado) {
+    // Si es mi perfil pero aún no me autorizan, le escondo el botón de ver mis quipus
+    if (esMiPerfil && !userData.autorizado) {
         const sqBtn = document.getElementById('showquipus');
         if (sqBtn) sqBtn.style.display = 'none';
     }

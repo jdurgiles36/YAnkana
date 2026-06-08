@@ -192,3 +192,15 @@ FROM pg_policies
 WHERE schemaname = 'public'
   AND tablename IN ('users', 'profiles', 'jobs')
 ORDER BY tablename, policyname;
+
+-- 1. Permitir que tanto visitantes anónimos (negocios sin cuenta) como usuarios registrados puedan LEER la tabla users
+GRANT SELECT ON TABLE public.users TO anon, authenticated;
+
+-- 2. Borramos la política antigua que limitaba la lectura solo a uno mismo
+DROP POLICY IF EXISTS users_select_own ON public.users;
+
+-- 3. Creamos la nueva regla: Cualquiera puede VER los perfiles públicos mediante SELECT
+CREATE POLICY users_select_public_profile ON public.users
+  FOR SELECT
+  TO anon, authenticated
+  USING (true);
