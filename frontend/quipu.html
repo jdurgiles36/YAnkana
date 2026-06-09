@@ -93,9 +93,20 @@
                     </div>
 
                     <div class="form-field full">
-                        <label for="vocation">Puesto</label>
-                        <input type="text" id="vocation" name="vocation" maxlength="80" placeholder="Puesto a desempeñar">
-                    </div>
+                        <label for="vocation">Puesto / Categoría del trabajo *</label>
+    <select required id="vocation" name="vocation">
+        <option value="" disabled selected>Seleccione el puesto principal</option>
+        <option value="Atención al Cliente">Atención al Cliente / Ventas</option>
+        <option value="Mesero / Azafata">Mesero / Azafata</option>
+        <option value="Ayudante de Cocina">Ayudante de Cocina / Vajillero</option>
+        <option value="Cajero / Caja">Cajero / Caja</option>
+        <option value="Repartidor / Delivery">Repartidor / Delivery</option>
+        <option value="Limpieza / Mantenimiento">Limpieza / Mantenimiento</option>
+        <option value="Call Center / Soporte">Call Center / Soporte</option>
+        <option value="Guardia / Seguridad">Guardia / Seguridad</option>
+        <option value="Otro / Multifuncional">Otro / Especializado (Especificar en descripción)</option>
+    </select>
+</div>
 
                     <div class="form-field full">
                         <label for="descripcion">Descripción corta del trabajo</label>
