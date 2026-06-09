@@ -8,12 +8,18 @@ var supabase = window.supabaseClient;
 
 async function register(email, password, userData) {
     try {
+        // Registramos al usuario en la sección de autenticación central de Supabase
+        // Pasamos todas las variables en metadata para que el Trigger las lea internamente
         const { data: authData, error: authError } = await supabase.auth.signUp({
             email: email,
             password: password,
             options: {
                 data: {
-                    user: userData.username,
+                    username: userData.username,
+                    phone: userData.phone,
+                    gender: userData.gender,
+                    exp: userData.exp,
+                    bday: userData.bday
                 }
             }
         });
@@ -21,35 +27,8 @@ async function register(email, password, userData) {
         if (authError) throw authError;
         if (!authData.user) throw new Error('No se pudo crear el usuario');
 
-        const { data: user, error: userError } = await supabase
-            .from('users')
-            .insert([{
-                id: authData.user.id,
-                username: userData.username,
-                autorizado: false,
-                phone: userData.phone,
-                gender: userData.gender,
-                exp: userData.exp,
-                bday: userData.bday
-            }])
-            .select()
-            .single();
-
-        if (userError) {
-            console.error('Error al crear usuario en tabla:', userError);
-            throw userError;
-        }
-
-        const { error: profileError } = await supabase
-            .from('profiles')
-            .insert([{
-                id: authData.user.id,
-                email: email,
-                role: 'user'
-            }]);
-
-        if (profileError) console.warn('Error en profile:', profileError);
-
+        // ¡GOLAZO! Ya no necesitas hacer inserts manuales a 'users' ni 'profiles' aquí.
+        // La base de datos lo resolvió automáticamente mediante el Trigger.
         return { success: true, user: authData.user };
     } catch (error) {
         console.error('Error en registro:', error);
