@@ -51,6 +51,7 @@ var supabase = window.supabaseClient;
 let accountCreated = false;
 let allow = false;
 let clicks = parseInt(localStorage.getItem('clicks') || '0', 10);
+let admin = false;
 
 async function checkAccountCreated() {
     const { data: { user }, error } = await supabase.auth.getUser();
@@ -88,18 +89,47 @@ async function allowed() {
     return allow;
 }
 
+async function checkAdmin() {
+    const { data: { user } } = await supabase.auth.getUser();
+
+    if (user) {
+        const { data: adminData, error: adminError } = await supabase
+            .from('users')
+            .select('allowed')
+            .eq('id', user.id)
+            .maybeSingle();
+
+        if (adminError) {
+            admin = false;
+            return false;
+        }
+
+        admin = !!adminData?.allowed;
+    } else {
+        admin = false;
+    }
+
+    return admin;
+}
+
 async function loadJobs() {
     const jobsContainer = document.getElementById('jobsList');
+    const jobsContainerAdmin = document.getElementById('jobsList-admin');
 
     try {
         if (jobsContainer) {
             jobsContainer.innerHTML = '<div class="loading">Cargando trabajos disponibles...</div>';
         }
 
+        if (jobsContainerAdmin) {
+            jobsContainerAdmin.innerHTML = '<div class="loading">Cargando trabajos disponibles...</div>';
+        }
+
         const { data: jobsData, error } = await supabase
             .from('jobs')
             .select('*')
             .eq('status', 'active')
+            .eq('Revision')
             .order('created_at', { ascending: false });
 
         if (error) throw error;
@@ -390,13 +420,15 @@ function configureHomeNav() {
     const registerBtn = document.getElementById('register_btn');
     const perfilBtn = document.getElementById('perfilBtn');
     const allowBtn = document.getElementById('allowBtn');
+    const adminBtn = document.getElementById('adminBtn');
 
-    if (!loginBtn || !registerBtn || !perfilBtn || !allowBtn) return;
+    if (!loginBtn || !registerBtn || !perfilBtn || !allowBtn || !adminBtn) return;
 
     loginBtn.hidden = accountCreated;
     registerBtn.hidden = accountCreated;
     perfilBtn.hidden = !accountCreated;
     allowBtn.hidden = true;
+    adminBtn.hidden = true && !admin;
 
     if (!accountCreated) return;
 
@@ -423,6 +455,13 @@ document.addEventListener('DOMContentLoaded', async function() {
     }
 
     loadJobs();
+
+    await checkAdmin();
+
+    if (admin) {
+        const adminBtn = document.getElementById('adminBtn');
+        if (adminBtn) adminBtn.hidden = false;
+    }
 
     const vocationFilter = document.getElementById('filterVocation');
     const zoneFilter = document.getElementById('filterZone');
