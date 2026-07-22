@@ -39,6 +39,7 @@ function closeFilters() {
 }
 
 let jobs = [];
+let jobsAdmin = [];
 
 if (!window.supabaseClient) {
     window.supabaseClient = supabase.createClient(
@@ -122,32 +123,47 @@ async function loadJobs() {
         }
 
         if (jobsContainerAdmin) {
-            jobsContainerAdmin.innerHTML = '<div class="loading">Cargando trabajos disponibles...</div>';
+            jobsContainerAdmin.innerHTML = '<div class="loading">Cargando trabajos pendientes...</div>';
         }
 
-        const { data: jobsData, error } = await supabase
+        // 1. Obtener sesión del usuario actual
+        const { data: { user } } = await supabase.auth.getUser();
+        const currentUserId = user ? user.id : null;
+
+        // 2. Consulta para HOME: Aprobados GLOBALES + En Revisión PROPIOS (Publicación Fantasma)
+        let queryPublic = supabase
             .from('jobs')
             .select('*')
             .eq('status', 'active')
-            .eq('Revision')
             .order('created_at', { ascending: false });
 
-        if (error) throw error;
-
-        if (!jobsData || jobsData.length === 0) {
-            if (jobsContainer) {
-                jobsContainer.innerHTML = `
-                    <div class="no-jobs">
-                        <p>No hay trabajos disponibles en este momento.</p>
-                        <p>Vuelve más tarde para ver nuevas oportunidades.</p>
-                    </div>
-                `;
-            }
-            return;
+        if (currentUserId) {
+            queryPublic = queryPublic.or(`revision.eq.Aprobado,and(revision.eq.Revision,user_id.eq.${currentUserId})`);
+        } else {
+            queryPublic = queryPublic.eq('revision', 'Aprobado');
         }
 
-        jobs = jobsData.map(job => ({
+        const { data: jobsData, error } = await queryPublic;
+        if (error) throw error;
+
+        // 3. Consulta para ADMIN: ÚNICAMENTE los que están en 'Revision' (Excluye Aprobados y Rechazados)
+        let jobsDataAdmin = [];
+        if (jobsContainerAdmin && admin) {
+            const { data: adminData, error: errorAdmin } = await supabase
+                .from('jobs')
+                .select('*')
+                .eq('revision', 'Revision') // 👈 Filtra solo pendientes
+                .order('created_at', { ascending: false });
+
+            if (!errorAdmin && adminData) {
+                jobsDataAdmin = adminData;
+            }
+        }
+
+        // 4. Mapeo de datos para el feed general
+        jobs = (jobsData || []).map(job => ({
             id: job.id,
+            user_id: job.user_id,
             company_name: job.company_name || 'Empresa',
             position: job.position || 'Quipu laboral',
             job_type: job.job_type || 'Sin tipo',
@@ -159,11 +175,32 @@ async function loadJobs() {
             created_at: job.created_at,
             vocation: job.vocation || 'No especificada',
             sectors: job.sectors || '',
-            zones: job.zones || ''
+            zones: job.zones || '',
+            revision: job.revision
+        }));
+
+        // 5. Mapeo de datos para el panel de admin
+        jobsAdmin = jobsDataAdmin.map(job => ({
+            id: job.id,
+            user_id: job.user_id,
+            company_name: job.company_name || 'Empresa',
+            position: job.position || 'Quipu laboral',
+            job_type: job.job_type || 'Sin tipo',
+            phone: job.phone,
+            description: job.description || '',
+            salary: job.salary ?? null,
+            location: job.location || 'No especificada',
+            experience_needed: job.experience_needed || 'No requerida',
+            created_at: job.created_at,
+            vocation: job.vocation || 'No especificada',
+            sectors: job.sectors || '',
+            zones: job.zones || '',
+            revision: job.revision
         }));
 
         buildFilters();
         renderJobs();
+
     } catch (error) {
         console.error('Error al cargar trabajos:', error);
         if (jobsContainer) {
@@ -275,31 +312,83 @@ function createJobCard(job) {
     const footer = document.createElement('div');
     footer.className = 'job-footer';
 
-    const status = document.createElement('span');
-    status.className = 'job-status status-active';
-    status.textContent = 'Activo';
-    footer.appendChild(status);
+    // 🔍 EVALUACIÓN ESTRICTA DEL ESTADO DE REVISIÓN
+    if (job.revision === 'Revision') {
+        const jobsContainerAdmin = document.getElementById('jobsList-admin');
 
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'button btn-apply';
-    button.textContent = 'Postular por WhatsApp';
-    button.addEventListener('click', () => contactViaWhatsApp(job.phone, job.vocation, job.company_name));
-    footer.appendChild(button);
+        if (jobsContainerAdmin) {
+            // Modo Admin: Muestra botones para aprobar o rechazar
+            const aproveRevision = document.createElement('button');
+            aproveRevision.className = 'job-status status-revision';
+            aproveRevision.textContent = 'Aprobar';
+            aproveRevision.addEventListener('click', () => aproveJob(job.id));
+            footer.appendChild(aproveRevision);
+
+            const rejectRevision = document.createElement('button');
+            rejectRevision.className = 'job-status status-revision';
+            rejectRevision.textContent = 'Rechazar';
+            rejectRevision.addEventListener('click', () => rejectJob(job.id));
+            footer.appendChild(rejectRevision);
+        } else {
+            // Modo Publicación Fantasma (Home): Muestra una etiqueta de espera al creador
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'button btn-apply';
+            button.textContent = 'Postular por WhatsApp';
+            button.addEventListener('click', () => contactViaWhatsApp(job.phone, job.vocation, job.company_name));
+            footer.appendChild(button);
+        }
+    } else if (job.revision === 'Aprobado') {
+        // Modo Público Normal: Muestra el botón de contacto
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'button btn-apply';
+        button.textContent = 'Postular por WhatsApp';
+        button.addEventListener('click', () => contactViaWhatsApp(job.phone, job.vocation, job.company_name));
+        footer.appendChild(button);
+    }
 
     card.appendChild(footer);
     return card;
 }
 
+function aproveJob(jobId) {
+    supabase
+        .from('jobs')
+        .update({ revision: 'Aprobado' })
+        .eq('id', jobId)
+        .then(() => {
+            loadJobs();
+        })
+        .catch(error => {
+            console.error('Error al aprobar el trabajo:', error);
+        });
+}
+
+function rejectJob(jobId) {
+    supabase
+        .from('jobs')
+        .update({ revision: 'Rechazado' })
+        .eq('id', jobId)
+        .then(() => {
+            loadJobs();
+        })
+        .catch(error => {
+            console.error('Error al rechazar el trabajo:', error);
+        });
+}
+
 function renderJobs() {
     const jobsContainer = document.getElementById('jobsList');
-    if (!jobsContainer) return;
+    const jobsContainerAdmin = document.getElementById('jobsList-admin');
+    if (!jobsContainer && !jobsContainerAdmin) return;
 
     const searchTerm = document.getElementById('searchJob')?.value.toLowerCase() || '';
     const selectedZone = document.getElementById('filterZone')?.value || '';
     const selectedType = document.getElementById('filterType')?.value || '';
     const selectedVocation = document.getElementById('filterVocation')?.value || '';
 
+    // Filtro para el Feed Público (home.html)
     const filteredJobs = jobs.filter(job => {
         const searchableText = [
             job.company_name,
@@ -317,30 +406,40 @@ function renderJobs() {
         return true;
     });
 
-    jobsContainer.replaceChildren();
+    // Limpiamos los contenedores antes de rellenarlos
+    if (jobsContainer) jobsContainer.replaceChildren();
+    if (jobsContainerAdmin) jobsContainerAdmin.replaceChildren();
 
-    if (filteredJobs.length === 0) {
-        const empty = document.createElement('div');
-        empty.className = 'no-jobs';
-
-        const copy = document.createElement('p');
-        copy.textContent = 'No se encontraron trabajos con los filtros seleccionados.';
-        empty.appendChild(copy);
-
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'button button-secondary';
-        button.textContent = 'Limpiar filtros';
-        button.addEventListener('click', resetFilters);
-        empty.appendChild(button);
-
-        jobsContainer.appendChild(empty);
-        return;
+    // 1. RENDERIZAR EN HOME.HTML
+    if (jobsContainer) {
+        if (filteredJobs.length === 0) {
+            const empty = document.createElement('div');
+            empty.className = 'no-jobs';
+            empty.innerHTML = `
+                <p>No se encontraron trabajos con los filtros seleccionados.</p>
+                <button type="button" class="button button-secondary" onclick="resetFilters()">Limpiar filtros</button>
+            `;
+            jobsContainer.appendChild(empty);
+        } else {
+            filteredJobs.forEach(job => {
+                jobsContainer.appendChild(createJobCard(job));
+            });
+        }
     }
 
-    filteredJobs.forEach(job => {
-        jobsContainer.appendChild(createJobCard(job));
-    });
+    // 2. RENDERIZAR EN ADMIN.HTML (Solo Quipus pendientes)
+    if (jobsContainerAdmin) {
+        if (jobsAdmin.length === 0) {
+            const emptyAdmin = document.createElement('div');
+            emptyAdmin.className = 'no-jobs';
+            emptyAdmin.innerHTML = '<p>No hay trabajos pendientes de revisión en este momento.</p>';
+            jobsContainerAdmin.appendChild(emptyAdmin);
+        } else {
+            jobsAdmin.forEach(job => {
+                jobsContainerAdmin.appendChild(createJobCard(job));
+            });
+        }
+    }
 }
 
 function contactViaWhatsApp(phone, vocation, companyName) {
@@ -382,6 +481,7 @@ function contactViaWhatsApp(phone, vocation, companyName) {
     });
     }else {
         clicks += 1;
+        localStorage.setItem('clicks', clicks);
         const message = `Hola, vi su quipu de ${vocation} en YAnkana y estoy interesado. ¿Sigue disponible?`;
         const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
         window.open(url, '_blank');
@@ -439,6 +539,7 @@ function configureHomeNav() {
 
 document.addEventListener('DOMContentLoaded', async function() {
     await checkAccountCreated();
+    await checkAdmin();
 
     if (window.location.href.includes('home')) {
         if (accountCreated) {
@@ -454,9 +555,8 @@ document.addEventListener('DOMContentLoaded', async function() {
         configureHomeNav();
     }
 
-    loadJobs();
+    await loadJobs();
 
-    await checkAdmin();
 
     if (admin) {
         const adminBtn = document.getElementById('adminBtn');
