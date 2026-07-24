@@ -368,7 +368,7 @@ function aproveJob(jobId) {
 function rejectJob(jobId) {
     supabase
         .from('jobs')
-        .update({ revision: 'Rechazado' })
+        .delete()
         .eq('id', jobId)
         .then(() => {
             loadJobs();
