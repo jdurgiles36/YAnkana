@@ -119,6 +119,9 @@
                 </form>
             </section>
         </main>
+        <footer class="site-footer">
+            <p>Encontraste un error? <button onclick="contactUs()">Contáctanos</button></p>
+        </footer>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -255,6 +258,9 @@
             }
         });
 
+        contactUs = () => {
+            window.open('https://wa.me/593958695424?text=Hola,%20tengo%20una%20consulta%20sobre%20YAnkana.', '_blank');
+        };
         document.addEventListener('DOMContentLoaded', guardQuipuAccess);
     </script>
 </body>
