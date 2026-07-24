@@ -352,7 +352,12 @@ function createJobCard(job) {
     return card;
 }
 
-function aproveJob(jobId) {
+async function aproveJob(jobId) {
+    if (!admin && !(await checkAdmin())) {
+        window.location.href = 'home.html';
+        return;
+    }
+
     supabase
         .from('jobs')
         .update({ revision: 'Aprobado' })
@@ -365,7 +370,12 @@ function aproveJob(jobId) {
         });
 }
 
-function rejectJob(jobId) {
+async function rejectJob(jobId) {
+    if (!admin && !(await checkAdmin())) {
+        window.location.href = 'home.html';
+        return;
+    }
+
     supabase
         .from('jobs')
         .delete()
@@ -540,6 +550,13 @@ function configureHomeNav() {
 document.addEventListener('DOMContentLoaded', async function() {
     await checkAccountCreated();
     await checkAdmin();
+
+    const isAdminPage = window.location.pathname.toLowerCase().includes('admin');
+
+    if (isAdminPage && !admin) {
+        window.location.href = 'home.html';
+        return;
+    }
 
     if (window.location.href.includes('home')) {
         if (accountCreated) {
