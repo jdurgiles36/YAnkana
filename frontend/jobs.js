@@ -17,6 +17,20 @@ function cerrarModal() {
     overlay.style.display = 'none';
 }
 
+function abrirModalWarn() {
+    const modalWarn = document.getElementById('modalWarn');
+    if (!modalWarn) return;
+
+    modalWarn.style.display = 'block';
+}
+
+function cerrarModalWarn() {
+    const modalWarn = document.getElementById('modalWarn');
+    if (!modalWarn) return;
+
+    modalWarn.style.display = 'none';
+}
+
 function setFiltersExpanded(isExpanded) {
     const filterSection = document.getElementById('filter-section');
     if (!filterSection) return;
@@ -38,6 +52,25 @@ function closeFilters() {
     setFiltersExpanded(false);
 }
 
+function Report(){
+    report = document.createElement('footer');     
+    report.innerHTML = `
+    <div class="report-modal">
+        <h2>Reportar Quipu</h2>
+        <p>Si consideras que algun quipu es inapropiado o viola nuestras políticas, por favor envíanos un mensaje a través de WhatsApp.</p>
+        <button onclick="window.open('https://wa.me/593958695424?text=Hola, quiero reportar un quipu:', '_blank')">Reportar</button>
+    </div>
+`;
+report.style.display = 'block';
+    report.style.bottom = '20px';
+    report.style.right = '20px';
+    report.style.padding = '15px';
+    report.style.borderRadius = '8px';
+    document.body.appendChild(report);
+}
+
+Report();
+
 let jobs = [];
 let jobsAdmin = [];
 
@@ -53,6 +86,8 @@ let accountCreated = false;
 let allow = false;
 let clicks = parseInt(localStorage.getItem('clicks') || '0', 10);
 let admin = false;
+
+abrirModalWarn();   
 
 async function checkAccountCreated() {
     const { data: { user }, error } = await supabase.auth.getUser();

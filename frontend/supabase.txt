@@ -1,3 +1,276 @@
+CREATE TABLE IF NOT EXISTS users (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),  -- ✅ CAMBIADO A UUID
+  username VARCHAR(50) NOT NULL,
+  edad INT,
+  exp INT,
+  disponible BOOLEAN DEFAULT true,
+  phone VARCHAR(20),
+  autorizado boolean DEFAULT false
+);
+
+ALTER TABLE jobs
+ALTER COLUMN vocation TYPE varchar(40)
+
+ALTER TABLE users
+ALTER COLUMN autorizado
+SET DEFAULT true
+
+Select * from users
+
+Select * from jobs
+
+ALTER TABLE users
+ADD COLUMN allowed BOOLEAN DEFAULT false
+
+ALTER TABLE jobs
+ADD COLUMN revision varchar(30) DEFAULT 'Revision';
+
+ALTER TABLE users
+ADD CONSTRAINT users_phone UNIQUE (phone);
+
+ALTER TABLE users
+DROP COLUMN exp
+
+ALTER TABLE users
+ALTER COLUMN phone DROP NOT NULL;
+
+ALTER TABLE users
+DROP COLUMN edad;
+
+ALTER TABLE users
+ADD COLUMN bday DATE;
+
+ALTER TABLE users
+ADD COLUMN exp varchar(500)
+
+CREATE TABLE IF NOT EXISTS user_sector (
+  id SERIAL PRIMARY KEY,
+  user_id UUID NOT NULL,  -- ✅ CAMBIADO A UUID
+  sector VARCHAR(50),
+  CONSTRAINT fk_user_sector
+    FOREIGN KEY (user_id)
+    REFERENCES users(id)
+    ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS user_zona (
+  id SERIAL PRIMARY KEY,
+  user_id UUID NOT NULL,  -- ✅ CAMBIADO A UUID
+  zona VARCHAR(50),
+  CONSTRAINT fk_user_zona
+    FOREIGN KEY (user_id)
+    REFERENCES users(id)
+    ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS profiles (
+  id UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,  -- ✅ CAMBIADO A UUID
+  email VARCHAR(100) UNIQUE NOT NULL,
+  role VARCHAR(20) DEFAULT 'user',
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+UPDATE users
+SET autorizado = true
+WHERE id = 'bc3821de-4b85-4245-81a8-995493a8ed0a';
+
+UPDATE users
+SET autorizado = false
+WHERE id = '64508c54-3df3-4d71-a957-a11cc1e7389b';
+
+UPDATE users
+SET allowed = true
+WHERE id = '53505537-f853-40de-8d89-5559fab00a72'
+
+SELECT * FROM auth.users
+
+SELECT * FROM users
+
+DELETE FROM auth.users
+
+SELECT * FROM jobs
+
+DELETE FROM users
+
+DELETE FROM jobs
+
+DELETE FROM public.users;
+
+SELECT schemaname, tablename, policyname, cmd
+FROM pg_policies 
+WHERE tablename = 'users';
+
+-- Tabla de trabajos (simplificada para trabajos informales)
+CREATE TABLE jobs (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    company_name VARCHAR(255) NOT NULL, -- Nombre de la compañía/empleador
+    position VARCHAR(255) NOT NULL, -- Puesto de trabajo
+    job_type VARCHAR(50) NOT NULL, -- Tipo de trabajo: medio tiempo, tiempo completo, corto plazo, largo plazo, etc.
+    phone VARCHAR(20) NOT NULL, -- Número de teléfono para contacto por WhatsApp
+    description TEXT, -- Descripción del trabajo
+    salary VARCHAR(100), -- Salario (puede ser texto: "negociable", "$300/semana", etc.)
+    location VARCHAR(255), -- Ubicación/zona
+    experience_needed VARCHAR(100), -- Experiencia necesaria
+    status VARCHAR(20) DEFAULT 'active', -- active, closed, paused
+    created_at TIMESTAMP DEFAULT NOW(),
+    updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- salary: convertir texto a entero
+ALTER TABLE jobs
+ALTER COLUMN salary TYPE integer
+USING NULLIF(regexp_replace(salary, '[^0-9]', '', 'g'), '')::integer;
+
+ALTER TABLE jobs
+ADD COLUMN vocation VARCHAR(20) NOT NULL DEFAULT 'general';
+
+ALTER TABLE users
+ADD COLUMN gender VARCHAR(20) NOT NULL DEFAULT 'No especificado';
+
+ALTER TABLE users
+ADD COLUMN exp VARCHAR(500) NOT NULL DEFAULT 'Sin experiencia';
+
+ALTER TABLE jobs
+ALTER COLUMN description TYPE varchar(300)
+
+ALTER TABLE public.jobs
+ALTER COLUMN description TYPE varchar(300)
+
+SELECT * FROM jobs;
+
+SELECT * FROM users;
+-- opcional: default para status
+
+
+-- Tabla de sectores (para categorizar trabajos)
+CREATE TABLE sectors (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE
+);
+
+-- Tabla de relación trabajo - sector
+CREATE TABLE job_sectors (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    job_id UUID REFERENCES jobs(id) ON DELETE CASCADE,
+    sector_id UUID REFERENCES sectors(id) ON DELETE CASCADE,
+    UNIQUE(job_id, sector_id)
+);
+
+-- Tabla de zonas
+CREATE TABLE zones (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE
+);
+
+-- Tabla de relación trabajo - zona
+CREATE TABLE job_zones (
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    job_id UUID REFERENCES jobs(id) ON DELETE CASCADE,
+    zone_id UUID REFERENCES zones(id) ON DELETE CASCADE,
+    UNIQUE(job_id, zone_id)
+);
+
+-- Insertar datos de ejemplo para sectores
+INSERT INTO sectors (name) VALUES 
+('')
+
+-- Insertar datos de ejemplo para zonas
+-- 1. Primero borramos todos los registros existentes
+DELETE FROM zones;
+
+-- (Nota: Si quieres que los IDs autoincrementables vuelvan a empezar desde 1, 
+-- y estás usando PostgreSQL, puedes usar "TRUNCATE TABLE zones RESTART IDENTITY;" en lugar de DELETE)
+
+-- 2. Insertamos la lista optimizada y ordenada alfabéticamente
+INSERT INTO zones (name) VALUES 
+('Baños'),
+('Bellavista'),
+('Centro Histórico'),
+('Challuabamba'),
+('El Batán'),
+('El Ejido / 12 de Abril'),
+('El Valle'),
+('El Vecino'),
+('Feria Libre / El Arenal'),
+('Mall del Río / Narancay'),
+('Misicata'),
+('Monay'),
+('Ordóñez Lasso / Puertas del Sol'),
+('Parque Industrial'),
+('Remigio Crespo / Tótems'),
+('Ricaurte'),
+('Sayausí'),
+('Sinincay'),
+('Totoracocha'),
+('Yanuncay'),
+('Otra zona...');
+
+SELECT * FROM zones
+
+-- Insertar trabajos de ejemplo
+INSERT INTO jobs (company_name, position, job_type, phone, description, salary, location, experience_needed, vocation) VALUES
+('Juan Pérez', 'Ayudante de construcción', 'Medio Tiempo', '593958695424', 'Se necesita ayudante para obra en construcción. Trabajo de lunes a viernes 8am-5pm. Pago semanal.', 400, 'Misicata', 'Básica', 'Albañil');
+
+delete from auth.users;
+
+delete from jobs;
+
+delete from users;
+
+delete from public.users;
+
+select from public.users;
+
+select from auth.users;
+
+select * from users;
+
+select * from jobs
+
+-- Asignar sectores a los trabajos
+INSERT INTO job_sectors (job_id, sector_id) VALUES
+((SELECT id FROM jobs WHERE position = 'Ayudante de construcción'), (SELECT id FROM sectors WHERE name = 'Construcción')),
+((SELECT id FROM jobs WHERE position = 'Limpieza de casas'), (SELECT id FROM sectors WHERE name = 'Limpieza')),
+((SELECT id FROM jobs WHERE position = 'Jardinero'), (SELECT id FROM sectors WHERE name = 'Jardinería')),
+((SELECT id FROM jobs WHERE position = 'Cocinera'), (SELECT id FROM sectors WHERE name = 'Cocina')),
+((SELECT id FROM jobs WHERE position = 'Repartidor con moto'), (SELECT id FROM sectors WHERE name = 'Repartidor'));
+
+-- Asignar zonas a los trabajos
+INSERT INTO job_zones (job_id, zone_id) VALUES
+((SELECT id FROM jobs WHERE position = 'Ayudante de construcción'), (SELECT id FROM zones WHERE name = 'Centro')),
+((SELECT id FROM jobs WHERE position = 'Limpieza de casas'), (SELECT id FROM zones WHERE name = 'Norte')),
+((SELECT id FROM jobs WHERE position = 'Jardinero'), (SELECT id FROM zones WHERE name = 'Sur')),
+((SELECT id FROM jobs WHERE position = 'Cocinera'), (SELECT id FROM zones WHERE name = 'Este')),
+((SELECT id FROM jobs WHERE position = 'Repartidor con moto'), (SELECT id FROM zones WHERE name = 'Centro'));
+
+select * from jobs
+
+SELECT * FROM users
+
+
+SELECT * FROM users
+
+-- FIX PARA QUE quipu.html PUEDA PUBLICAR JOBS
+-- Ejecutar en Supabase SQL Editor si el formulario dice exito pero no aparece el quipu.
+ALTER TABLE jobs ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE jobs
+ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES users(id) ON DELETE CASCADE;
+
+ALTER TABLE jobs
+ADD COLUMN IF NOT EXISTS disponible BOOLEAN NOT NULL DEFAULT true;
+
+ALTER TABLE users
+ADD COLUMN IF NOT EXISTS ciudad varchar(50);
+
+
+ALTER TABLE public.jobs
+ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES public.users(id) ON DELETE CASCADE;
+
+ALTER TABLE public.jobs
+ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'active';
+
+
 -- YAnkana - esquema minimo y RLS seguro
 -- Ejecutar en Supabase SQL Editor. No contiene DELETE/TRUNCATE.
 
@@ -66,7 +339,7 @@ ALTER TABLE public.jobs
   USING NULLIF(regexp_replace(salary::text, '[^0-9]', '', 'g'), '')::INTEGER;
 
 CREATE INDEX IF NOT EXISTS jobs_status_created_at_idx
-  ON public.jobs (status, created_at DESC);
+  ON public.jobs (status, created_at DESC); 
 
 CREATE INDEX IF NOT EXISTS jobs_user_id_idx
   ON public.jobs (user_id);
@@ -193,6 +466,8 @@ WHERE schemaname = 'public'
   AND tablename IN ('users', 'profiles', 'jobs')
 ORDER BY tablename, policyname;
 
+
+
 -- 1. Permitir que tanto visitantes anónimos (negocios sin cuenta) como usuarios registrados puedan LEER la tabla users
 GRANT SELECT ON TABLE public.users TO anon, authenticated;
 
@@ -204,3 +479,155 @@ CREATE POLICY users_select_public_profile ON public.users
   FOR SELECT
   TO anon, authenticated
   USING (true);
+
+  -- 1. Crear la función interna que se ejecutará en modo administrador (SECURITY DEFINER)
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER AS $$
+BEGIN
+  INSERT INTO public.users (id, username, phone, gender, exp, bday, autorizado, disponible)
+  VALUES (
+    NEW.id,
+    COALESCE(NEW.raw_user_meta_data->>'username', 'Usuario Nuevo'),
+    COALESCE(NEW.raw_user_meta_data->>'phone', 'No especificado'),
+    COALESCE(NEW.raw_user_meta_data->>'gender', 'No especificado'),
+    COALESCE(NEW.raw_user_meta_data->>'exp', 'Sin experiencia'),
+    (NEW.raw_user_meta_data->>'bday')::DATE,
+    true,
+    true
+  );
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+-- 2. Crear el disparador automático que se activa tras un INSERT en la tabla auth.users
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+
+  -- 1. Asegurar RLS en la tabla jobs
+ALTER TABLE public.jobs ENABLE ROW LEVEL SECURITY;
+
+-- 2. Eliminar políticas SELECT antiguas si existen
+DROP POLICY IF EXISTS "Permitir lectura de quipus" ON public.jobs;
+
+-- 3. Crear la política mágica de lectura
+CREATE POLICY "Permitir lectura de quipus aprobados, propios o admin"
+ON public.jobs
+FOR SELECT
+USING (
+  revision = 'Aprobado' 
+  OR auth.uid() = user_id 
+  OR (EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND allowed = true))
+);
+
+-- 1. Crear la política para permitir ACTUALIZAR (UPDATE / PATCH) a los administradores
+CREATE POLICY "Permitir a administradores actualizar quipus"
+ON public.jobs
+FOR UPDATE
+TO authenticated
+USING (
+  EXISTS (
+    SELECT 1 FROM public.users
+    WHERE public.users.id = auth.uid()
+    AND public.users.allowed = true
+  )
+)
+WITH CHECK (
+  EXISTS (
+    SELECT 1 FROM public.users
+    WHERE public.users.id = auth.uid()
+    AND public.users.allowed = true
+  )
+);
+
+-- 1. Otorgar permiso de UPDATE en la columna 'revision' al rol de usuarios autenticados
+GRANT UPDATE (status, updated_at, revision) ON public.jobs TO authenticated;
+
+-- (Opcional) O si prefieres permitir el UPDATE general en todas las columnas de la tabla jobs:
+-- GRANT UPDATE ON public.jobs TO authenticated;
+
+-- 2. Asegurarte de que tu usuario admin tenga 'allowed = true' en public.users
+UPDATE public.users 
+SET allowed = true 
+WHERE id = auth.uid(); -- O pon tu UUID directo si estás ejecutándolo manualmente
+
+CREATE POLICY "Allow delete jobs"
+ON jobs
+FOR DELETE
+USING (true);
+
+-- ==============================================================================
+-- 1. CORRECCIÓN DE LECTURA (SELECT): Eliminar política vieja y blindar la vista
+-- ==============================================================================
+DROP POLICY IF EXISTS jobs_select_active_or_own ON public.jobs;
+DROP POLICY IF EXISTS "Permitir lectura de quipus" ON public.jobs;
+DROP POLICY IF EXISTS "Permitir lectura de quipus aprobados, propios o admin" ON public.jobs;
+
+CREATE POLICY "Permitir lectura de quipus aprobados, propios o admin"
+ON public.jobs
+FOR SELECT
+TO anon, authenticated
+USING (
+  (status = 'active' AND revision = 'Aprobado') -- Feed Público: Solo si está activo Y aprobado
+  OR user_id = auth.uid()                       -- Publicación Fantasma / Perfil: El dueño ve el suyo siempre
+  OR (EXISTS (SELECT 1 FROM public.users WHERE id = auth.uid() AND allowed = true)) -- Admin ve todo
+);
+
+-- ==============================================================================
+-- 2. CORRECCIÓN DE ACTUALIZACIÓN (UPDATE): Proteger la columna 'revision' con Trigger
+-- ==============================================================================
+-- Permite que el dueño edite/pause sus quipus (status), pero la base de datos
+-- RECHAZARÁ automáticamente si un usuario no-admin intenta cambiar 'revision'.
+
+CREATE OR REPLACE FUNCTION public.check_job_revision_update()
+RETURNS TRIGGER AS $$
+BEGIN
+  -- Si alguien intenta modificar la columna 'revision'
+  IF NEW.revision IS DISTINCT FROM OLD.revision THEN
+    -- Verificamos si el usuario actual es Admin
+    IF NOT EXISTS (
+      SELECT 1 FROM public.users
+      WHERE id = auth.uid() AND allowed = true
+    ) THEN
+      RAISE EXCEPTION 'Operación no permitida: Solo los administradores pueden cambiar el estado de revisión.';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS trigger_check_job_revision ON public.jobs;
+CREATE TRIGGER trigger_check_job_revision
+  BEFORE UPDATE ON public.jobs
+  FOR EACH ROW
+  EXECUTE FUNCTION public.check_job_revision_update();
+
+-- Asegurar permisos de update para dueños (para que funcione el botón Pausar/Activar en profile.html)
+DROP POLICY IF EXISTS jobs_update_own ON public.jobs;
+CREATE POLICY jobs_update_own
+  ON public.jobs
+  FOR UPDATE
+  TO authenticated
+  USING (user_id = auth.uid())
+  WITH CHECK (user_id = auth.uid());
+
+-- ==============================================================================
+-- 3. CORRECCIÓN DE ELIMINACIÓN (DELETE): Solo Administradores
+-- ==============================================================================
+DROP POLICY IF EXISTS "Allow delete jobs" ON public.jobs;
+DROP POLICY IF EXISTS "Permitir a administradores borrar quipus" ON public.jobs;
+
+GRANT DELETE ON public.jobs TO authenticated;
+
+CREATE POLICY "Permitir a administradores borrar quipus"
+ON public.jobs
+FOR DELETE
+TO authenticated
+USING (
+  EXISTS (
+    SELECT 1 FROM public.users
+    WHERE public.users.id = auth.uid()
+    AND public.users.allowed = true
+  )
+);
