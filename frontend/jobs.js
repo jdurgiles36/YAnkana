@@ -204,7 +204,7 @@ async function loadJobs() {
             job_type: job.job_type || 'Sin tipo',
             phone: job.phone,
             description: job.description || '',
-            salary: job.salary == null || Number(job.salary) === 0 ? 'No especificado' : `$${job.salary}`,
+            salary: job.salary == null || Number(job.salary) === 0 || job.salary === '' ? 'No especificado' : `$${job.salary}`,
             location: job.location || 'No especificada',
             experience_needed: job.experience_needed || 'No requerida',
             created_at: job.created_at,
