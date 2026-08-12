@@ -633,4 +633,3 @@ window.openFilters = openFilters;
 window.closeFilters = closeFilters;
 window.abrirModal = abrirModal;
 window.cerrarModal = cerrarModal;
-    

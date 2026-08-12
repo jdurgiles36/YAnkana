@@ -73,6 +73,7 @@
                             <option value="Sinincay">Sinincay</option>
                             <option value="Totoracocha">Totoracocha</option>
                             <option value="Yanuncay">Yanuncay</option>
+                            <option value="Ruta">En Ruta</option>
                         </select>
                     </div>
 
@@ -90,6 +91,8 @@
                     <div class="form-field">
                         <label for="salario">Salario</label>
                         <input type="text" id="salario" name="salario" value="0" inputmode="numeric" maxlength="9">
+                        <input type="checkbox" id="comisiones" name="comisiones">
+                        <label for="comisiones">Incluye comisiones</label>
                     </div>
 
                     <div class="form-field full">
@@ -227,6 +230,10 @@
                 const description = normalizeSpaces(document.getElementById('descripcion').value);
                 const vocation = normalizeSpaces(document.getElementById('vocation').value) || jobName;
                 const salary = rawSalary === '' || rawSalary === '0' ? null : Number(rawSalary);
+                const includesCommissions = document.getElementById('comisiones').checked;
+                if (includesCommissions) {
+                    salary += '+ comisiones';
+                }
 
                 if (salary !== null && (!Number.isFinite(salary) || salary < 0)) {
                     alert('Por favor, ingresa un salario válido.');
