@@ -130,6 +130,24 @@
                             <button class="button" type="button" onclick="saveExperience()">Guardar</button>
                         </div>
                     </div>
+
+                    <div class="profile-row" id="passwordRow">
+                        <div>
+                            <span id="passwordLabel" class="field-label">Contraseña</span>
+                            <span id="passwordMask" class="field-value">********</span>
+                        </div>
+                        <button id="editPasswordBtn" class="icon-button" type="button" onclick="editPassword()" aria-label="Editar contraseña">
+                            <img src="img/pencil-icon.png" alt="">
+                        </button>
+                        <div id="passwordInput" class="inline-editor">
+                            <label class="sr-only" for="tpassword">Nueva contraseña</label>
+                            <div class="password-editor">
+                                <input type="password" id="tpassword" minlength="6" autocomplete="new-password">
+                                <button id="togglePasswordBtn" class="button button-secondary" type="button" onclick="togglePasswordVisibility()">Mostrar</button>
+                            </div>
+                            <button class="button" type="button" onclick="savePassword()">Guardar</button>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -400,6 +418,57 @@
             document.getElementById('editExperienceBtn').style.display = '';
         }
 
+        function editPassword() {
+            document.getElementById('passwordInput').style.display = 'grid';
+            document.getElementById('passwordLabel').style.display = 'none';
+            document.getElementById('passwordMask').style.display = 'none';
+            document.getElementById('editPasswordBtn').style.display = 'none';
+            document.getElementById('tpassword').value = '';
+            document.getElementById('tpassword').type = 'password';
+            document.getElementById('togglePasswordBtn').textContent = 'Mostrar';
+            document.getElementById('tpassword').focus();
+        }
+
+        function togglePasswordVisibility() {
+            const passwordInput = document.getElementById('tpassword');
+            const toggleButton = document.getElementById('togglePasswordBtn');
+            const isHidden = passwordInput.type === 'password';
+
+            passwordInput.type = isHidden ? 'text' : 'password';
+            toggleButton.textContent = isHidden ? 'Ocultar' : 'Mostrar';
+        }
+
+        async function savePassword() {
+            clearMessages();
+            const newPassword = document.getElementById('tpassword').value;
+
+            if (newPassword.length < 6) {
+                showError('La contraseña debe tener al menos 6 caracteres.');
+                return;
+            }
+
+            const { data: { user }, error: userError } = await supabase.auth.getUser();
+            if (userError || !user) {
+                showError('No se pudo obtener el usuario.');
+                return;
+            }
+
+            const { error } = await supabase.auth.updateUser({ password: newPassword });
+            if (error) {
+                showError('Error al actualizar la contraseña.');
+                return;
+            }
+
+            document.getElementById('passwordLabel').style.display = '';
+            document.getElementById('passwordMask').style.display = '';
+            document.getElementById('passwordInput').style.display = 'none';
+            document.getElementById('editPasswordBtn').style.display = '';
+            document.getElementById('tpassword').value = '';
+            document.getElementById('togglePasswordBtn').textContent = 'Mostrar';
+            document.getElementById('success').textContent = 'Contraseña actualizada correctamente.';
+            document.getElementById('success').style.display = 'block';
+        }
+
         function showquipus() {
             const jobsContainer = document.getElementById('jobsContainer');
             jobsContainer.style.display = 'grid';
@@ -443,6 +512,8 @@
     document.getElementById('editGenderBtn').style.display = displayEdicion;
     document.getElementById('editBDayBtn').style.display = displayEdicion;
     document.getElementById('editExperienceBtn').style.display = displayEdicion;
+    document.getElementById('editPasswordBtn').style.display = displayEdicion;
+    document.getElementById('passwordRow').style.display = esMiPerfil ? '' : 'none';
     
     // Controlar el bloque de acciones inferior (Mis quipus / Cerrar sesión)
     const actionsContainer = document.querySelector('.profile-actions');
