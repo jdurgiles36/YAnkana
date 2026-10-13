@@ -31,6 +31,10 @@
 
                 <form id="quipu" method="post" class="form-grid">
                     <div class="form-field full">
+                        <label for="placeName">Nombre del negocio</label>
+                        <input required type="text" id="placeName" name="placeName" maxlength="120" placeholder="Nombre del negocio">
+                    </div>
+                    <div class="form-field full">
                         <label for="jobName">Trabajo</label>
                         <input required type="text" id="jobName" name="jobName" maxlength="120" placeholder="Nombre del trabajo">
                     </div>
@@ -117,7 +121,10 @@
         <option value="Otro / Multifuncional">Otro / Especializado (Especificar en descripción)</option>
     </select>
 </div>
-
+<div class="form-field full" id="phoneField">
+    <label for="phone">Teléfono de contacto</label>
+    <input required type="tel" id="phone" name="phone" maxlength="15" placeholder="Número de teléfono">
+</div>
                     <div class="form-field full">
                         <label for="descripcion">Descripción corta del trabajo</label>
                         <textarea id="descripcion" name="descripcion" placeholder="Descripción del trabajo" maxlength="300"></textarea>
@@ -137,7 +144,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="auth.js"></script>
     <script>
-        let publisher = null;
 
         function normalizeSpaces(value) {
             return value.trim().replace(/\s+/g, ' ');
@@ -156,10 +162,17 @@
                 .eq('id', user.id)
                 .single();
 
-            if (userError || !userData) {
+            if (userError) {
                 throw new Error('No se pudo obtener los datos del usuario.');
             }
-
+            if (!userData) {
+                return {
+                    id: user.id,
+                    username: document.getElementById('placeName').value.trim() || "Usuario sin nombre",
+                    phone: document.getElementById('phone').value.trim() || null,
+                    autorizado: true
+                };
+            }
             return {
                 id: user.id,
                 username: userData.username,
@@ -169,108 +182,119 @@
         }
 
         async function guardQuipuAccess() {
-            try {
-                publisher = await getPublisher();
+            publisher = await getPublisher();
 
-                if (!publisher) {
-                    window.location.href = 'home.html';
-                    return;
-                }
-
-                if (!publisher.autorizado) {
-                    alert('Tu cuenta está en revisión. Espera a que sea aprobada para publicar quipus.');
-                    window.location.href = 'home.html';
-                }
-            } catch (error) {
-                alert(error.message || 'No se pudo verificar tu cuenta.');
-                window.location.href = 'home.html';
+            if (publisher) {
+                const phoneField = document.getElementById('phoneField');
+                phoneField.style.display = 'none';
             }
         }
 
-        async function submitQuipu(payload) {
-            const currentPublisher = publisher || await getPublisher();
-
-            if (!currentPublisher || !currentPublisher.autorizado) {
-                alert('Debes estar autorizado para enviar un quipu.');
-                return false;
-            }
-
-            if (!currentPublisher.phone) {
-                alert('Agrega un teléfono en tu perfil antes de publicar.');
-                return false;
-            }
-
-            const { error: insertError } = await supabase
-                .from('jobs')
-                .insert({
-                    user_id: currentPublisher.id,
-                    company_name: currentPublisher.username || 'Anónimo',
-                    position: payload.position,
-                    job_type: payload.jobType,
-                    phone: currentPublisher.phone,
-                    description: payload.description,
-                    salary: payload.salary,
-                    location: payload.location,
-                    experience_needed: payload.experience,
-                    status: 'active',
-                    vocation: payload.vocation,
-                    disponible: true
-                });
-
-            if (insertError) throw insertError;
-
-            return true;
-        }
-
-        document.getElementById('quipu').addEventListener('submit', async (e) => {
-            e.preventDefault();
-
-            const submitButton = document.getElementById('submitQuipuBtn');
-            submitButton.disabled = true;
-
-            try {
-                const jobName = normalizeSpaces(document.getElementById('jobName').value);
-                const type = document.getElementById('quipuData').value;
-                const location = document.getElementById('zona').value;
-                const experience = document.getElementById('experiencia').value;
-                const rawSalary = normalizeSpaces(document.getElementById('salario').value);
-                const description = normalizeSpaces(document.getElementById('descripcion').value);
-                const vocation = normalizeSpaces(document.getElementById('vocation').value) || jobName;
-                const salary = rawSalary === '' || rawSalary === '0' ? null : Number(rawSalary);
-                const includesCommissions = document.getElementById('comisiones').checked;
-                if (includesCommissions) {
-                    salary += '+ comisiones';
-                }
-
-                if (salary !== null && (!Number.isFinite(salary) || salary < 0)) {
-                    alert('Por favor, ingresa un salario válido.');
-                    submitButton.disabled = false;
-                    return;
-                }
-
-                const wasPublished = await submitQuipu({
-                    position: jobName,
-                    jobType: type,
-                    salary,
-                    location,
-                    experience,
-                    description,
-                    vocation
-                });
-
-                if (!wasPublished) {
-                    submitButton.disabled = false;
-                    return;
-                }
-
-                alert('Quipu enviado con éxito.');
-                window.location.href = 'home.html';
-            } catch (error) {
-                console.error('Error al enviar el quipu:', error);
-                alert(`Hubo un error al enviar tu quipu: ${error.message || 'Intenta nuevamente.'}`);
-                submitButton.disabled = false;
-            }
+        // Función para enviar los datos a Supabase
+async function submitQuipu(payload) {
+    const { error: insertError } = await supabase
+        .from('jobs')
+        .insert({
+            user_id: payload.userId, // UUID del usuario o null si es visitante
+            company_name: payload.companyName,
+            position: payload.position,
+            job_type: payload.jobType,
+            phone: payload.phone,
+            description: payload.description,
+            salary: payload.salary,
+            location: payload.location,
+            experience_needed: payload.experience,
+            vocation: payload.vocation,
+            status: payload.status,
+            disponible: true
         });
+
+    if (insertError) throw insertError;
+    return true;
+}
+
+// Event listener del formulario
+document.getElementById('quipu').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const submitButton = document.getElementById('submitQuipuBtn');
+    submitButton.disabled = true;
+
+    try {
+        const currentPublisher = publisher || await getPublisher();
+        const isRegistered = Boolean(currentPublisher?.id);
+
+        // 1. Manejo del teléfono
+        let rawPhone = document.getElementById('phone').value.trim();
+        let cleanPhone = rawPhone.replace(/[^0-9]/g, '');
+
+        if (cleanPhone.length === 10 && cleanPhone.startsWith('09')) {
+            cleanPhone = `593${cleanPhone.substring(1)}`;
+        } else if (cleanPhone.length === 9 && cleanPhone.startsWith('9')) {
+            cleanPhone = `593${cleanPhone}`;
+        }
+
+        // Si está registrado y tiene teléfono en su perfil, usamos ese; si no, el del input
+        const finalPhone = isRegistered ? (currentPublisher.phone || cleanPhone) : cleanPhone;
+
+        if (!finalPhone) {
+            alert('Por favor, ingresa un número de teléfono de contacto válido.');
+            submitButton.disabled = false;
+            return;
+        }
+
+        // 2. Manejo del salario
+        const rawSalary = normalizeSpaces(document.getElementById('salario').value);
+        const includesCommissions = document.getElementById('comisiones').checked;
+        let salaryValue = null;
+
+        if (rawSalary !== '' && rawSalary !== '0') {
+            const parsedNum = Number(rawSalary);
+            if (!Number.isFinite(parsedNum) || parsedNum < 0) {
+                alert('Por favor, ingresa un salario válido.');
+                submitButton.disabled = false;
+                return;
+            }
+            salaryValue = includesCommissions ? `${parsedNum} + comisiones` : `${parsedNum}`;
+        } else if (includesCommissions) {
+            salaryValue = 'Comisiones';
+        }
+
+        // 3. Extracción de campos
+        const placeName = normalizeSpaces(document.getElementById('placeName').value);
+        const jobName = normalizeSpaces(document.getElementById('jobName').value);
+        const type = document.getElementById('quipuData').value;
+        const location = document.getElementById('zona').value;
+        const experience = document.getElementById('experiencia').value;
+        const description = normalizeSpaces(document.getElementById('descripcion').value) || null;
+        const vocation = normalizeSpaces(document.getElementById('vocation').value) || jobName;
+
+        // 4. Inserción
+        const wasPublished = await submitQuipu({
+            userId: isRegistered ? currentPublisher.id : null,
+            companyName: placeName,
+            position: jobName,
+            jobType: type,
+            phone: finalPhone,
+            salary: salaryValue,
+            location,
+            experience,
+            description,
+            vocation,
+            // 'active' directo, o 'pending' si quieres que pase por moderación
+            status: isRegistered ? 'active' : 'active'
+        });
+
+        if (wasPublished) {
+            alert('¡Quipu publicado con éxito!');
+            window.location.href = 'home.html';
+        }
+    } catch (error) {
+        console.error('Error al enviar el quipu:', error);
+        alert(`Hubo un error al enviar tu quipu: ${error.message || 'Intenta nuevamente.'}`);
+        submitButton.disabled = false;
+    }
+});
 
         function contactUs() {
             window.open('https://wa.me/593958695424?text=Hola,%20tengo%20una%20consulta%20sobre%20YAnkana.', '_blank');
